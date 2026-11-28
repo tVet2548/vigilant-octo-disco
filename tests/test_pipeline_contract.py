@@ -252,6 +252,19 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertNotIn('add_plat_allowx("surfaceflinger", "device"', patch)
         self.assertNotIn("setenforce 0", patch)
 
+    def test_x86_64_image_declares_native_32bit_abi_list_for_secondary_zygote(self):
+        patch = self.read("scripts/patch_system_img.sh")
+        self.assertIn("ro.product.cpu.abilist=x86_64,x86,arm64-v8a,armeabi-v7a,armeabi", patch)
+        self.assertIn("ro.product.cpu.abilist64=x86_64,arm64-v8a", patch)
+        self.assertIn("ro.product.cpu.abilist32=x86,armeabi-v7a,armeabi", patch)
+        self.assertNotIn("sed -i '/^ro\\\\.product\\\\.cpu\\\\.abilist32=/d'", patch)
+
+    def test_mesa_software_gles_bootanimation_has_domain_scoped_execmem(self):
+        patch = self.read("scripts/patch_system_img.sh")
+        self.assertIn('add_plat_allow("bootanim", "self", "process", "execmem")', patch)
+        self.assertNotIn('add_plat_allow("domain", "self", "process", "execmem")', patch)
+        self.assertNotIn("setenforce 0", patch)
+
     def test_ci_logcat_mirror_captures_native_crash_backtraces(self):
         mirror = self.read("scripts/portable_ci_logcat_mirror.sh")
         patch = self.read("scripts/patch_system_img.sh")
