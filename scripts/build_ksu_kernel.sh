@@ -265,9 +265,8 @@ PYEOF
 
   cd "${KERNEL_SRC}"
 
-  # Linux 6.1.192 contains an ext4 folio-conversion regression: in 6.1,
-  # __filemap_get_folio() may return NULL (not ERR_PTR) on a cache miss.
-  # Guard both bitmap/buddy fast paths and their folio_put() cleanup.
+  # Linux 6.1.191/192 had an ext4 folio-conversion regression. Stable 6.1.193
+  # carries the upstream fix; patch older trees in-place and accept already-fixed trees.
   python3 - <<'PYEXT4'
 from pathlib import Path
 p = Path("fs/ext4/mballoc.c")
@@ -276,14 +275,19 @@ old_fast = "if (IS_ERR(folio) || !folio_test_uptodate(folio) || folio_test_locke
 new_fast = "if (IS_ERR_OR_NULL(folio) || !folio_test_uptodate(folio) || folio_test_locked(folio)) {"
 old_put = "if (!IS_ERR(folio))"
 new_put = "if (!IS_ERR_OR_NULL(folio))"
-if s.count(old_fast) != 2 or s.count(old_put) != 2:
+old_counts = (s.count(old_fast), s.count(old_put))
+new_counts = (s.count(new_fast), s.count(new_put))
+if old_counts == (2, 2):
+    s = s.replace(old_fast, new_fast).replace(old_put, new_put)
+    p.write_text(s)
+    print("Applied ext4 NULL-folio regression fix (2 fast paths + 2 folio_put guards).")
+elif new_counts == (2, 2):
+    print("Upstream ext4 NULL-folio regression fix already present; no source change needed.")
+else:
     raise SystemExit(
         "Unexpected fs/ext4/mballoc.c context; refusing partial ext4 NULL-folio patch "
-        f"(fast={s.count(old_fast)}, put={s.count(old_put)})"
+        f"(old={old_counts}, fixed={new_counts})"
     )
-s = s.replace(old_fast, new_fast).replace(old_put, new_put)
-p.write_text(s)
-print("Applied ext4 NULL-folio regression fix (2 fast paths + 2 folio_put guards).")
 PYEXT4
 
   GH_TOK="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
