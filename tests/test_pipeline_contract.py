@@ -293,9 +293,11 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertLess(build.index("python3 - <<'PYEXT4'"), stock_at)
         self.assertLess(patch_at, stock_at)
         self.assertLess(patch_at, ksu_build_at)
-        self.assertIn('s.count(old_fast) != 2 or s.count(old_put) != 2', build)
+        self.assertIn('old_counts == (2, 2)', build)
+        self.assertIn('new_counts == (2, 2)', build)
         self.assertIn('IS_ERR_OR_NULL(folio)', build)
         self.assertIn('new_put = "if (!IS_ERR_OR_NULL(folio))"', build)
+        self.assertIn("Upstream ext4 NULL-folio regression fix already present", build)
         self.assertIn("refusing partial ext4 NULL-folio patch", build)
 
     def test_ci_logcat_kmsg_ioctl_permission_is_command_scoped(self):
