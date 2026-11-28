@@ -265,6 +265,27 @@ PYEOF
 
   cd "${KERNEL_SRC}"
 
+  # Linux 6.1.192 contains an ext4 folio-conversion regression: in 6.1,
+  # __filemap_get_folio() may return NULL (not ERR_PTR) on a cache miss.
+  # Guard both bitmap/buddy fast paths and their folio_put() cleanup.
+  python3 - <<'PYEXT4'
+from pathlib import Path
+p = Path("fs/ext4/mballoc.c")
+s = p.read_text()
+old_fast = "if (IS_ERR(folio) || !folio_test_uptodate(folio) || folio_test_locked(folio)) {"
+new_fast = "if (IS_ERR_OR_NULL(folio) || !folio_test_uptodate(folio) || folio_test_locked(folio)) {"
+old_put = "if (!IS_ERR(folio))"
+new_put = "if (!IS_ERR_OR_NULL(folio))"
+if s.count(old_fast) != 2 or s.count(old_put) != 2:
+    raise SystemExit(
+        "Unexpected fs/ext4/mballoc.c context; refusing partial ext4 NULL-folio patch "
+        f"(fast={s.count(old_fast)}, put={s.count(old_put)})"
+    )
+s = s.replace(old_fast, new_fast).replace(old_put, new_put)
+p.write_text(s)
+print("Applied ext4 NULL-folio regression fix (2 fast paths + 2 folio_put guards).")
+PYEXT4
+
   GH_TOK="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
   GH_CURL_ARGS=(-H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
   [ -n "${GH_TOK}" ] && GH_CURL_ARGS+=(-H "Authorization: Bearer ${GH_TOK}")
