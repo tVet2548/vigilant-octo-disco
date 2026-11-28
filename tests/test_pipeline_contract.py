@@ -285,5 +285,26 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertIn('git push origin "HEAD:${GITHUB_REF_NAME}"', workflow)
 
 
+    def test_linux_61_ext4_mballoc_null_folio_regression_is_patched_before_both_kernels_build(self):
+        build = self.read("scripts/build_ksu_kernel.sh")
+        patch_at = build.index("Applied ext4 NULL-folio regression fix")
+        stock_at = build.index("build_stock_kernel() {")
+        ksu_build_at = build.index("build_ksunext_kernel() {") if "build_ksunext_kernel() {" in build else build.index("build_ksunext_kernel")
+        self.assertLess(build.index("python3 - <<'PYEXT4'"), stock_at)
+        self.assertLess(patch_at, stock_at)
+        self.assertLess(patch_at, ksu_build_at)
+        self.assertIn('s.count(old_fast) != 2 or s.count(old_put) != 2', build)
+        self.assertIn('IS_ERR_OR_NULL(folio)', build)
+        self.assertIn('new_put = "if (!IS_ERR_OR_NULL(folio))"', build)
+        self.assertIn("refusing partial ext4 NULL-folio patch", build)
+
+    def test_ci_logcat_kmsg_ioctl_permission_is_command_scoped(self):
+        patch = self.read("scripts/patch_system_img.sh")
+        self.assertIn('add_plat_allow("droidport_gfx", "kmsg_debug_device", "chr_file", "write open getattr ioctl")', patch)
+        self.assertIn('add_plat_allowx("droidport_gfx", "kmsg_debug_device", "chr_file", "0x5401")', patch)
+        self.assertNotIn('add_plat_allow("domain", "kmsg_debug_device"', patch)
+        self.assertNotIn('add_plat_allowx("droidport_gfx", "device"', patch)
+
+
 if __name__ == "__main__":
     unittest.main()
