@@ -777,7 +777,8 @@ for dev_t in ["dri_device", "gpu_device", "graphics_device", "ion_device", "dmab
     add_plat_allow("droidport_gfx", dev_t, "chr_file", "read write open getattr setattr ioctl map")
 # stdio_to_kmsg redirects the mirror service to this dedicated node. Keep the
 # permission scoped to droidport_gfx; do not grant kmsg_debug to every domain.
-add_plat_allow("droidport_gfx", "kmsg_debug_device", "chr_file", "write open getattr")
+add_plat_allow("droidport_gfx", "kmsg_debug_device", "chr_file", "write open getattr ioctl")
+add_plat_allowx("droidport_gfx", "kmsg_debug_device", "chr_file", "0x5401")
 
 add_plat_allow("droidport_gfx", "self", "capability", "chown fowner fsetid dac_override dac_read_search sys_admin mknod")
 add_plat_allow("droidport_gfx", "file_contexts_file", "file", "read open getattr map")
