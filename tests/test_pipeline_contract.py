@@ -289,7 +289,7 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         build = self.read("scripts/build_ksu_kernel.sh")
         patch_at = build.index("Applied ext4 NULL-folio regression fix")
         stock_at = build.index("build_stock_kernel() {")
-        ksu_build_at = build.index("build_ksunext_kernel() {") if "build_ksunext_kernel() {" in build else build.index("build_ksunext_kernel")
+        ksu_build_at = build.index("  K_BUILT_OK=0")
         self.assertLess(build.index("python3 - <<'PYEXT4'"), stock_at)
         self.assertLess(patch_at, stock_at)
         self.assertLess(patch_at, ksu_build_at)
