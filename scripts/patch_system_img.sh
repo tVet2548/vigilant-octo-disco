@@ -222,6 +222,7 @@ ro.opengles.version=196608
 # Enable ARM64-v8a / ARMv7a Native Bridge Translation on x86_64
 ro.product.cpu.abilist=x86_64,x86,arm64-v8a,armeabi-v7a,armeabi
 ro.product.cpu.abilist64=x86_64,arm64-v8a
+ro.product.cpu.abilist32=x86,armeabi-v7a,armeabi
 ro.dalvik.vm.native.bridge=libndk_translation.so
 
 # CI-only ADB TCP diagnostics: loopback hostfwd is the only exposed transport.
@@ -824,6 +825,9 @@ add_plat_allow("surfaceflinger", "sysfs", "file", "read open getattr")
 add_plat_allow("surfaceflinger", "sysfs", "lnk_file", "read getattr")
 add_plat_allow("surfaceflinger", "vendor_default_prop", "file", "read open getattr map")
 
+# Mesa llvmpipe compiles GLES shaders to anonymous executable mappings; keep this
+# exception scoped to BootAnimation rather than weakening SELinux globally.
+add_plat_allow("bootanim", "self", "process", "execmem")
 add_plat_allow("bootanim", "gpu_device", "chr_file", "read write open getattr ioctl map")
 add_plat_allow("bootanim", "sysfs", "dir", "read open getattr search")
 add_plat_allow("bootanim", "sysfs", "file", "read open getattr")
