@@ -296,7 +296,8 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertIn('old_counts == (2, 2)', build)
         self.assertIn('new_counts == (2, 2)', build)
         self.assertIn('IS_ERR_OR_NULL(folio)', build)
-        self.assertIn('new_put = "if (!IS_ERR_OR_NULL(folio))"', build)
+        self.assertIn('old_put_guard = "\\t\\tif (!IS_ERR(folio))\\n\\t\\t\\tfolio_put(folio);"', build)
+        self.assertIn('new_put_guard = "\\t\\tif (!IS_ERR_OR_NULL(folio))\\n\\t\\t\\tfolio_put(folio);"', build)
         self.assertIn("Upstream ext4 NULL-folio regression fix already present", build)
         self.assertIn("refusing partial ext4 NULL-folio patch", build)
 
