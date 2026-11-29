@@ -140,6 +140,11 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertNotIn('plat_rules.append(f"(allowxperm ', patch)
         self.assertNotIn('add_plat_allowx("surfaceflinger", "device"', patch)
 
+    def test_software_display_can_create_fb0_from_kernel_sysfs_dev_number(self):
+        patch = self.read("scripts/patch_system_img.sh")
+        self.assertIn('mknod /dev/fb0 c "$FB_MAJOR" "$FB_MINOR"', patch)
+        self.assertIn('add_plat_allow("droidport_gfx", "device", "chr_file", "create")', patch)
+
     def test_ci_logcat_service_has_valid_selinux_domain_and_socket_access(self):
         patch = self.read("scripts/patch_system_img.sh")
         self.assertIn('seclabel u:r:droidport_gfx:s0', patch)
