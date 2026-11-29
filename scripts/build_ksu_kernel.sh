@@ -265,27 +265,31 @@ PYEOF
 
   cd "${KERNEL_SRC}"
 
-  # Linux 6.1.191/192 had an ext4 folio-conversion regression. Stable 6.1.193
-  # carries the upstream fix; patch older trees in-place and accept already-fixed trees.
+  # __filemap_get_folio(..., FGP_ACCESSED, 0) may return NULL after cache eviction.
+  # Patch only the two fast-path tests and their immediately paired folio_put guards.
+  # Do not count the unrelated IS_ERR checks on FGP_CREAT results or the err: cleanup.
   python3 - <<'PYEXT4'
 from pathlib import Path
+
 p = Path("fs/ext4/mballoc.c")
 s = p.read_text()
 old_fast = "if (IS_ERR(folio) || !folio_test_uptodate(folio) || folio_test_locked(folio)) {"
 new_fast = "if (IS_ERR_OR_NULL(folio) || !folio_test_uptodate(folio) || folio_test_locked(folio)) {"
-old_put = "if (!IS_ERR(folio))"
-new_put = "if (!IS_ERR_OR_NULL(folio))"
-old_counts = (s.count(old_fast), s.count(old_put))
-new_counts = (s.count(new_fast), s.count(new_put))
-if old_counts == (2, 2):
-    s = s.replace(old_fast, new_fast).replace(old_put, new_put)
+old_put_guard = "\\t\\tif (!IS_ERR(folio))\\n\\t\\t\\tfolio_put(folio);"
+new_put_guard = "\\t\\tif (!IS_ERR_OR_NULL(folio))\\n\\t\\t\\tfolio_put(folio);"
+
+old_counts = (s.count(old_fast), s.count(old_put_guard))
+new_counts = (s.count(new_fast), s.count(new_put_guard))
+
+if old_counts == (2, 2) and new_counts == (0, 0):
+    s = s.replace(old_fast, new_fast).replace(old_put_guard, new_put_guard)
     p.write_text(s)
-    print("Applied ext4 NULL-folio regression fix (2 fast paths + 2 folio_put guards).")
-elif new_counts == (2, 2):
+    print("Applied ext4 NULL-folio regression fix (2 fast paths + 2 paired folio_put guards).")
+elif new_counts == (2, 2) and old_counts == (0, 0):
     print("Upstream ext4 NULL-folio regression fix already present; no source change needed.")
 else:
     raise SystemExit(
-        "Unexpected fs/ext4/mballoc.c context; refusing partial ext4 NULL-folio patch "
+        "Unexpected fs/ext4/mballoc.c fast-path context; refusing partial patch "
         f"(old={old_counts}, fixed={new_counts})"
     )
 PYEXT4
