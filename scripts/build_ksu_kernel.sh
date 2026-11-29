@@ -275,8 +275,8 @@ p = Path("fs/ext4/mballoc.c")
 s = p.read_text()
 old_fast = "if (IS_ERR(folio) || !folio_test_uptodate(folio) || folio_test_locked(folio)) {"
 new_fast = "if (IS_ERR_OR_NULL(folio) || !folio_test_uptodate(folio) || folio_test_locked(folio)) {"
-old_put_guard = "\\t\\tif (!IS_ERR(folio))\\n\\t\\t\\tfolio_put(folio);"
-new_put_guard = "\\t\\tif (!IS_ERR_OR_NULL(folio))\\n\\t\\t\\tfolio_put(folio);"
+old_put_guard = "\t\tif (!IS_ERR(folio))\n\t\t\tfolio_put(folio);"
+new_put_guard = "\t\tif (!IS_ERR_OR_NULL(folio))\n\t\t\tfolio_put(folio);"
 
 old_counts = (s.count(old_fast), s.count(old_put_guard))
 new_counts = (s.count(new_fast), s.count(new_put_guard))
