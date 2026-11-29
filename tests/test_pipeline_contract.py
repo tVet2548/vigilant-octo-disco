@@ -240,6 +240,7 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertNotIn('setprop debug.sf.hwc_service_name v21', patch)
         self.assertNotIn('setprop debug.sf.hwc_service_name v24', patch)
         self.assertIn("sys.use_memfd=true", patch)
+        self.assertIn("EOF\\n\\n# Android 13 API-33 userspace uses memfd", patch)
         self.assertIn('if [ "${SYS_SDK}" = "33" ]; then', patch)
         self.assertIn('printf \'ro.vndk.version=%s\\n\' "${SYS_SDK}" >> "${PROP_FILE}"', patch)
         self.assertIn('sed -i \'/^ro\\.vndk\\.version=/d\' "${PROP_FILE}"', patch)
