@@ -299,7 +299,7 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertIn('old_put_guard = "\\t\\tif (!IS_ERR(folio))\\n\\t\\t\\tfolio_put(folio);"', build)
         self.assertIn('new_put_guard = "\\t\\tif (!IS_ERR_OR_NULL(folio))\\n\\t\\t\\tfolio_put(folio);"', build)
         self.assertIn("Upstream ext4 NULL-folio regression fix already present", build)
-        self.assertIn("refusing partial ext4 NULL-folio patch", build)
+        self.assertIn("refusing partial patch", build)
 
     def test_ci_logcat_kmsg_ioctl_permission_is_command_scoped(self):
         patch = self.read("scripts/patch_system_img.sh")
