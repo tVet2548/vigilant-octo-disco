@@ -221,6 +221,16 @@ ro.opengles.version=196608
 # Linux 6.1 has no legacy ashmem device; API-33 VNDK supports memfd for HIDL FMQ.
 sys.use_memfd=true
 
+# Android 13 API-33 userspace uses memfd for FMQ only when VNDK is identified.
+# The paired Bliss 16.9 vendor image is API 33; do not invent a VNDK level for other system APIs.
+sed -i '/^ro\.vndk\.version=/d' "${PROP_FILE}"
+if [ "${SYS_SDK}" = "33" ]; then
+  printf 'ro.vndk.version=%s\n' "${SYS_SDK}" >> "${PROP_FILE}"
+  echo "Set ro.vndk.version=${SYS_SDK} for the matching API-33 vendor."
+else
+  echo "WARNING: API ${SYS_SDK:-unknown} does not match the API-33 VNDK fallback; memfd remains disabled." >&2
+fi
+
 # Enable ARM64-v8a / ARMv7a Native Bridge Translation on x86_64
 ro.product.cpu.abilist=x86_64,x86,arm64-v8a,armeabi-v7a,armeabi
 ro.product.cpu.abilist64=x86_64,arm64-v8a
