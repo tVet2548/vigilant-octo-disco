@@ -775,6 +775,9 @@ for cls, perms in [
 
 for dev_t in ["dri_device", "gpu_device", "graphics_device", "ion_device", "dmabuf_system_heap_device", "kmsg_device", "device", "null_device", "zero_device"]:
     add_plat_allow("droidport_gfx", dev_t, "chr_file", "read write open getattr setattr ioctl map")
+# mknod /dev/fb0 inherits the /dev device label until restorecon applies graphics_device.
+# Permit creation only for this helper domain; do not widen device access globally.
+add_plat_allow("droidport_gfx", "device", "chr_file", "create")
 # stdio_to_kmsg redirects the mirror service to this dedicated node. Keep the
 # permission scoped to droidport_gfx; do not grant kmsg_debug to every domain.
 add_plat_allow("droidport_gfx", "kmsg_debug_device", "chr_file", "write open getattr ioctl")
