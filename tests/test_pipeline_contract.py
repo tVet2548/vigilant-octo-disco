@@ -233,12 +233,15 @@ class QemuAndroidPipelineContractTests(unittest.TestCase):
         self.assertIn('elif [ "${HAS_DRI}" -eq 1 ] && {', patch)
         self.assertIn('setprop portable.hwc.svc v21', patch)
 
-    def test_hwc_uses_the_registered_default_instance_and_graphics_helper_can_create_fb0(self):
+    def test_hwc_uses_registered_drmfb_instance_and_memfd_fmq(self):
         patch = self.read("scripts/patch_system_img.sh")
-        self.assertEqual(patch.count('setprop debug.sf.hwc_service_name default'), 3)
-        self.assertNotIn('setprop debug.sf.hwc_service_name drmfb', patch)
+        self.assertEqual(patch.count('setprop debug.sf.hwc_service_name default'), 2)
+        self.assertIn('setprop debug.sf.hwc_service_name drmfb', patch)
         self.assertNotIn('setprop debug.sf.hwc_service_name v21', patch)
         self.assertNotIn('setprop debug.sf.hwc_service_name v24', patch)
+        self.assertIn("sys.use_memfd=true", patch)
+        self.assertIn("memfd=$(getprop sys.use_memfd)", patch)
+        self.assertIn("vndk=$(getprop ro.vndk.version)", patch)
         for target in ("drmfb", "v21", "v24"):
             self.assertIn(f"setprop portable.hwc.svc {target}", patch)
         self.assertIn(

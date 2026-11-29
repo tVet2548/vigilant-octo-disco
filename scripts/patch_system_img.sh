@@ -218,6 +218,8 @@ cat <<'EOF' >> "${PROP_FILE}"
 debug.hwui.renderer=opengl
 ro.hwui.use_vulkan=false
 ro.opengles.version=196608
+# Linux 6.1 has no legacy ashmem device; API-33 VNDK supports memfd for HIDL FMQ.
+sys.use_memfd=true
 
 # Enable ARM64-v8a / ARMv7a Native Bridge Translation on x86_64
 ro.product.cpu.abilist=x86_64,x86,arm64-v8a,armeabi-v7a,armeabi
@@ -1594,7 +1596,8 @@ if [ "${REQ_HWACCEL}" = "0" ] || [ "${HAS_RENDER}" -eq 0 ]; then
   _glog "software_display fb0_node=${HAS_FB} fb0_dev=${FB_DEV_NUMBER:-none} dri_card_node=${HAS_DRI} fb0_driver=${FB_DRV}"
 
   if [ "${HAS_FB}" -eq 1 ] && { [ -x /vendor/bin/hw/android.hardware.graphics.composer@2.1-drmfb-service ] || ls /vendor/etc/init/*drmfb*.rc >/dev/null 2>&1; }; then
-    setprop debug.sf.hwc_service_name default
+    # The drmfb HAL registers IComposer/drmfb; SurfaceFlinger must request that exact instance.
+    setprop debug.sf.hwc_service_name drmfb
     setprop portable.hwc.svc drmfb
   elif [ "${HAS_DRI}" -eq 1 ] && { [ -x /vendor/bin/hw/android.hardware.graphics.composer@2.1-service ] || ls /vendor/etc/init/*composer@2.1-service.rc >/dev/null 2>&1; }; then
     setprop debug.sf.hwc_service_name default
@@ -1632,7 +1635,7 @@ else
     setprop portable.hwc.svc v24
   fi
 fi
-_glog "final renderengine=$(getprop debug.renderengine.backend) hwc=$(getprop ro.hardware.hwcomposer) gralloc=$(getprop ro.hardware.gralloc) egl=$(getprop ro.hardware.egl) hwc_svc=$(getprop debug.sf.hwc_service_name) target=$(getprop portable.hwc.svc)"
+_glog "final renderengine=$(getprop debug.renderengine.backend) hwc=$(getprop ro.hardware.hwcomposer) gralloc=$(getprop ro.hardware.gralloc) egl=$(getprop ro.hardware.egl) hwc_svc=$(getprop debug.sf.hwc_service_name) target=$(getprop portable.hwc.svc) memfd=$(getprop sys.use_memfd) vndk=$(getprop ro.vndk.version)"
 EOF
   chmod 0755 "${SYS_ROOT}/etc/init.portable_graphics.sh"
   CI_LOGCAT_SCRIPT="${SYS_ROOT}/etc/init.portable_ci_logcat.sh"
